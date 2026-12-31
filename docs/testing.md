@@ -4,7 +4,7 @@
 
 | What | Person | Automatic |
 |---|---|---|
-| Plays a full night, sound only | ✓ 0.3, and again before 0.13 | ✓ simulated |
+| Plays a full night, sound only | ✓ 0.3, before 0.13, and 0.17 (7 hours) | ✓ simulated |
 | Screen turns off while the sound carries on | ✓ 0.1 | – |
 | Reopens at the same place in a video | – | ✓ on a Mac |
 | Only keys, or only Escape, wake the screen | – | ✓ logic only |
@@ -20,6 +20,6 @@
 | Browser buttons | – | ✓ link reading only |
 | Command-Tab | – | – |
 | Fetching yt-dlp and Deno | – | ✓ on a Mac |
-| Updating the app itself | ✓ 0.15 to 0.16 | – |
+| Updating the app itself | ✓ 0.15 to 0.17 | – |
 | Apple silicon | – | ✓ builds and runs |
 | macOS 13 or newer | – | ✓ builds and runs |
