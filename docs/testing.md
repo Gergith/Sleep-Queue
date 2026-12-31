@@ -18,6 +18,6 @@
 | Browser buttons | – | ✓ link reading only |
 | Command-Tab | – | – |
 | Fetching yt-dlp and Deno | – | ✓ on a Mac |
-| Updating the app itself | – | – |
+| Updating the app itself | ✓ 0.15 to 0.16 | – |
 | Apple silicon | – | ✓ builds and runs |
 | macOS 13 or newer | – | ✓ builds and runs |
