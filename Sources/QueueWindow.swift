@@ -46,6 +46,7 @@ final class QueueModel: ObservableObject {
     var updateNow: () -> Void = {}
     var setUpBrowser: () -> Void = {}
     var showLog: () -> Void = {}
+    var copyLog: () -> Void = {}
     var clearLog: () -> Void = {}
 }
 

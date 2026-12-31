@@ -33,6 +33,7 @@ struct SettingsView: View {
                 }
                 group("Something wrong?") {
                     action("Log", "Notes what played and any problems. Useful when something goes wrong.") {
+                        Button("Copy", action: model.copyLog).help("Copies the whole log, ready to paste")
                         Button("Show", action: model.showLog)
                         Button("Clear", action: model.clearLog)
                     }

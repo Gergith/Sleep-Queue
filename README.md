@@ -51,7 +51,7 @@ Click the moon in the menu bar and choose **Open queue…** Paste the link of a 
 | Only keys wake the screen | After **Turn screen off now**, moving the mouse lights the screen only for a moment |
 | Update automatically | Looks for updates once a day |
 | Firefox buttons | Shows the two bookmark buttons, which should work in other browsers too |
-| Log | Shows what played and any problems |
+| Log | Shows or copies what played and any problems |
 
 ![The Settings tab](docs/images/settings.png)
 
@@ -69,7 +69,7 @@ No. It streams the sound and keeps nothing.
 Not by YouTube. Its terms don't allow apps like this one, which play only the sound, in the background. YouTube could also block your internet address for a while. Sleep Queue is meant for personal use, and using it is your decision.
 
 **It stopped working. What now?**
-YouTube changes things now and then, and yt-dlp catches up, usually quickly. Choose **Check for updates** in Settings. If that doesn't help, choose **Show** next to Log and open an issue with the last few lines.
+YouTube changes things now and then, and yt-dlp catches up, usually quickly. Choose **Check for updates** in Settings. If that doesn't help, choose **Copy** next to Log and open an issue with the last few lines.
 
 **Moving the mouse turns the screen back on. Can I stop that?**
 Nearly. Turn on **Only keys wake the screen** in Settings. macOS doesn't let an app block the mouse completely, so the screen lights up for a second or two and turns off again. Press any key, such as Escape, to keep it on. If a key doesn't work, move the mouse four separate times within a minute.

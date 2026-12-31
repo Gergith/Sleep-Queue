@@ -3,6 +3,7 @@
 ## 0.17.0
 - The window has a **Settings** tab. The mouse setting, updates, Firefox buttons and the log have moved there, so the moon menu is shorter.
 - The menu still shows an update when one is ready to install.
+- **Copy** puts the whole log on the clipboard, ready to paste.
 - Command-comma opens Settings while the window is open.
 
 ## 0.16.0

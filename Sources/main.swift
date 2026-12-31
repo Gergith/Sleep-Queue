@@ -465,6 +465,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.updateNow = { [weak self] in self?.updateNow() }
         model.setUpBrowser = { [weak self] in self?.setUpBrowserButton() }
         model.showLog = { [weak self] in self?.showLog() }
+        model.copyLog = { [weak self] in
+            let text = (try? String(contentsOf: logURL, encoding: .utf8)) ?? ""
+            if !text.isEmpty {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            }
+            self?.model.message = text.isEmpty ? "The log is empty." : "Log copied."
+        }
         model.clearLog = { [weak self] in
             self?.clearLog()
             self?.model.message = "Log cleared."
