@@ -133,17 +133,15 @@ final class Updater {
     // MARK: Helpers
 
     private func newestRelease(_ project: String) throws -> Release {
-        let data = try fetch(URL(string: "https://api.github.com/repos/\(project)/releases/latest")!)
-        guard let release = parseRelease(data) else { throw UpdateError("GitHub's answer made no sense") }
-        return release
+        let (_, page) = try fetch(URL(string: "https://github.com/\(project)/releases/latest")!)
+        guard let newest = release(at: page) else { throw UpdateError("there are no releases", status: 404) }
+        return newest
     }
 
     private func download(_ release: Release, _ name: String, checksums: String, to folder: URL) throws -> URL {
-        guard let link = release.files[name], let sums = release.files[checksums] else {
-            throw UpdateError("\(name) is missing from the release")
-        }
-        let expected = findChecksum(of: name, in: String(decoding: try fetch(sums), as: UTF8.self))
-        let data = try fetch(link)
+        let sums = try fetch(release.files.appendingPathComponent(checksums)).0
+        let expected = findChecksum(of: name, in: String(decoding: sums, as: UTF8.self))
+        let data = try fetch(release.files.appendingPathComponent(name)).0
         let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         guard let wanted = expected, wanted == actual else { throw UpdateError("the checksum of \(name) does not match") }
         let file = folder.appendingPathComponent(name)
@@ -151,17 +149,18 @@ final class Updater {
         return file
     }
 
-    private func fetch(_ url: URL) throws -> Data {
+    /// Returns the contents and the address they came from in the end.
+    private func fetch(_ url: URL) throws -> (Data, URL) {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 60)
         request.setValue("SleepQueue", forHTTPHeaderField: "User-Agent")
         let done = DispatchSemaphore(value: 0)
-        var answer: Result<Data, Error> = .failure(UpdateError("no answer"))
+        var answer: Result<(Data, URL), Error> = .failure(UpdateError("no answer"))
         URLSession.shared.dataTask(with: request) { data, response, error in
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if let error = error {
                 answer = .failure(error)
             } else if status == 200, let data = data {
-                answer = .success(data)
+                answer = .success((data, response?.url ?? url))
             } else {
                 answer = .failure(UpdateError("GitHub answered \(status)", status: status))
             }

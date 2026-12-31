@@ -975,21 +975,19 @@ func findLoudness(of link: URL, in replies: [Data]) -> Double? {
 
 // MARK: Updates
 
-struct Release {
+struct Release: Equatable {
     let version: String
-    let files: [String: URL]
+    let files: URL
 }
 
-/// Reads GitHub's description of a release. Tags such as "v1.2.0" become "1.2.0".
-func parseRelease(_ data: Data) -> Release? {
-    guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-          let tag = root["tag_name"] as? String else { return nil }
-    var files: [String: URL] = [:]
-    for asset in root["assets"] as? [[String: Any]] ?? [] {
-        if let name = asset["name"] as? String, let link = asset["browser_download_url"] as? String,
-           link.hasPrefix("https://github.com/"), let url = URL(string: link) { files[name] = url }
-    }
-    return Release(version: tag.hasPrefix("v") ? String(tag.dropFirst()) : tag, files: files)
+/// GitHub sends ".../releases/latest" on to ".../releases/tag/v1.2.0", which names the newest release.
+/// A project without releases ends up somewhere else.
+func release(at page: URL) -> Release? {
+    let parts = page.pathComponents
+    guard page.scheme == "https", page.host == "github.com", parts.count == 6,
+          parts[3] == "releases", parts[4] == "tag",
+          let files = URL(string: "https://github.com/\(parts[1])/\(parts[2])/releases/download/\(parts[5])/") else { return nil }
+    return Release(version: parts[5].hasPrefix("v") ? String(parts[5].dropFirst()) : parts[5], files: files)
 }
 
 /// Compares number by number, so 0.10.1 is newer than 0.9.3.

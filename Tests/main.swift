@@ -223,8 +223,12 @@ expect(progress(8530, of: 16651) == "2:22:10 / 4:37:31" && progress(185, of: 760
        && progress(5, of: nil) == "0:05" && progress(65, of: 7200) == "0:01:05 / 2:00:00", "elapsed and full time are shown")
 expect(isNewer("0.10.1", than: "0.9.3") && isNewer("1.0.0", than: "0.15.2") && !isNewer("0.15.0", than: "0.15") && !isNewer("0.9", than: "0.14"), "versions are compared as numbers")
 expect(findChecksum(of: "a.zip", in: "11  b.zip\nAB *a.zip\n") == "ab" && findChecksum(of: "a", in: "11  a.zip") == nil, "the right checksum is found")
-let release = parseRelease(Data("{\"tag_name\":\"v1.2.0\",\"assets\":[{\"name\":\"a\",\"browser_download_url\":\"https://github.com/x/a\"},{\"name\":\"b\",\"browser_download_url\":\"https://evil.example/b\"}]}".utf8))
-expect(release?.version == "1.2.0" && release?.files.count == 1, "a release is read, and only GitHub links are accepted")
+func newest(_ page: String) -> Release? { return release(at: URL(string: page)!) }
+expect(newest("https://github.com/x/y/releases/tag/v1.2.0")
+       == Release(version: "1.2.0", files: URL(string: "https://github.com/x/y/releases/download/v1.2.0/")!)
+       && newest("https://github.com/x/y/releases/tag/2026.12.12")?.version == "2026.12.12", "the newest release is found")
+expect(newest("https://github.com/x/y/releases") == nil && newest("https://evil.example/x/y/releases/tag/v9") == nil,
+       "a project without releases, or another website, is refused")
 func incoming(_ text: String) -> String? { return URL(string: text).flatMap(incomingLink).map { $0.link + ($0.next ? " next" : "") } }
 expect(incoming("sleepqueue://add?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3Dabc%26t%3D9s") == "https://www.youtube.com/watch?v=abc&t=9s", "a browser link is read, with its inner address intact")
 expect(incoming("sleepqueue://add?next=1&url=https%3A%2F%2Fyoutu.be%2Fx") == "https://youtu.be/x next", "play next is recognised")
