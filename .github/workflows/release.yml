@@ -1,0 +1,32 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Publish the newest version if it isn't out yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bash scripts/version.sh)
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "v$version is already published"
+            exit 0
+          fi
+          swiftc -swift-version 5 -o "$RUNNER_TEMP/tests" Sources/Core.swift Tests/main.swift
+          "$RUNNER_TEMP/tests"
+          bash scripts/build.sh "$RUNNER_TEMP" x86_64 arm64
+          cd "$RUNNER_TEMP"
+          ditto -c -k --keepParent "Sleep Queue.app" SleepQueue.zip
+          shasum -a 256 SleepQueue.zip > SleepQueue.zip.sha256
+          awk '/^## /{n++; next} n==1' "$GITHUB_WORKSPACE/CHANGELOG.md" > notes.md
+          gh release create "v$version" SleepQueue.zip SleepQueue.zip.sha256 --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "$version" --notes-file notes.md
