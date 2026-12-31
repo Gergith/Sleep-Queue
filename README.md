@@ -38,6 +38,10 @@ You can also build it yourself: download the source code and run `bash install.s
 
 Click the moon in the menu bar and choose **Open queue…** Paste the link of a YouTube channel, playlist or video at the bottom, then press Play.
 
+The window has two parts on the left. **Queue** is what plays tonight. **Library** is what you keep: single videos under **Videos**, and your channels. Click a channel to see its videos and to choose whether it adds its newest ones, a shuffle, or only the ones you pick.
+
+![A channel in the library](docs/images/channel.png)
+
 | In the menu | What it does |
 |---|---|
 | Watch on YouTube | Opens the video on YouTube at the moment you're hearing |

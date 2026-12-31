@@ -3,13 +3,15 @@ import SwiftUI
 
 /// Commands used while developing, never by the app itself:
 ///   SleepQueue --screenshot FILE     draws the queue window with made-up data
-///   SleepQueue --screenshot-settings FILE     the same, on the Settings tab
+///   SleepQueue --screenshot-settings FILE     the same, on the Settings tab. Also -channel and -videos
 ///   SleepQueue --get-tools FOLDER    fetches yt-dlp and Deno the way the app does
 ///   SleepQueue --check-resume LINK   plays an audio file of pieces from the middle and checks the time
 func runDeveloperCommand(_ arguments: [String]) -> Bool {
     guard arguments.count == 3 else { return false }
     switch arguments[1] {
     case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue)
+    case "--screenshot-channel": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue, .channel("demo2"))
+    case "--screenshot-videos": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue, .videos)
     case "--screenshot-settings": takeScreenshot(URL(fileURLWithPath: arguments[2]), .settings)
     case "--get-tools": getToolsForTesting(URL(fileURLWithPath: arguments[2]))
     case "--check-resume": checkResume(arguments[2])
@@ -47,8 +49,9 @@ private func checkResume(_ link: String) {
     RunLoop.main.run()
 }
 
-private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab) {
+private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab, _ place: QueueModel.Place = .queue) {
     let model = QueueModel()
+    model.place = place
     model.tab = tab
     model.waker = .escape
     model.channels = [Channel(link: "demo1", name: "Quiet Histories"),
@@ -57,10 +60,15 @@ private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab) {
     let titles = ["The Salt Roads: Four Hours of Desert Trade", "Night Rain on a Tin Roof",
                   "How Lighthouses Were Built", "The Longest Village Cricket Match",
                   "A Slow Look at Every Farming Game of 1999", "Canals of the North, Part 2"]
-    model.tracks = titles.enumerated().map { Track(id: "demo\($0.offset)", title: $0.element, picked: $0.offset == 4) }
+    model.tracks = titles.enumerated().map { Track(id: "demo\($0.offset)", title: $0.element, picked: $0.offset == 4,
+                                                             channel: ["Quiet Histories", "Lighthouse Radio", "Slow Game Reviews"][$0.offset % 3]) }
+    model.videos = [model.tracks[4], Track(id: "demo7", title: "Night Train Across the Plains", length: 28800, channel: "Sleepy Railways"),
+                    Track(id: "demo8", title: "A Short History of Tea, Told Slowly", length: 11220, channel: "Quiet Histories")]
+    model.listings["demo2"] = [model.tracks[1]] + ["Fog Signals of the World", "The Keeper's Winter", "Harbour Sounds, Volume 4", "Letters From a Lightship",
+        "The Longest Night of the Year"].enumerated().map { Track(id: "demo2\($0.offset)", title: $0.element, length: 13255 + Double($0.offset) * 4000) }
     model.index = 1
     model.status = titles[1]
-    model.place = progress(8530, of: 16651)
+    model.time = progress(8530, of: 16651)
     model.isActive = true
     model.message = "Everything is up to date."
     let folder = FileManager.default.temporaryDirectory

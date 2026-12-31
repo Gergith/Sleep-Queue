@@ -8,7 +8,14 @@ final class QueueModel: ObservableObject {
         var id: String { return rawValue }
     }
 
+    /// What is chosen on the left.
+    enum Place: Hashable { case queue, videos, channel(String) }
+
     @Published var tab = Tab.queue
+    @Published var place = Place.queue
+    @Published var videos: [Track] = []
+    /// Each channel's newest videos, once they have been fetched.
+    @Published var listings: [String: [Track]] = [:]
     @Published var waker = Waker.anything
     @Published var updatesAutomatically = true
     @Published var updateTitle = "Check for updates"
@@ -16,7 +23,7 @@ final class QueueModel: ObservableObject {
     @Published var tracks: [Track] = []
     @Published var index = 0
     @Published var status = ""
-    @Published var place = ""
+    @Published var time = ""
     @Published var isActive = false
     @Published var channels: [Channel] = []
     @Published var message = ""
@@ -36,7 +43,10 @@ final class QueueModel: ObservableObject {
     var shuffle: () -> Void = {}
     var rebuild: () -> Void = {}
     var addLink: (String) -> Bool = { _ in false }
-    var addVideo: (Track, Bool) -> Void = { _, _ in }
+    var addVideos: ([Track], Bool) -> Void = { _, _ in }
+    var keepVideo: (Track) -> Void = { _ in }
+    var forgetVideo: (String) -> Void = { _ in }
+    var addChannelOf: (Track) -> Void = { _ in }
     var setMode: (String, Channel.Mode) -> Void = { _, _ in }
     var removeChannel: (String) -> Void = { _ in }
     var browse: (Channel, @escaping (Result<[Track], SourceError>) -> Void) -> Void = { _, _ in }
@@ -76,7 +86,6 @@ struct Picture: View {
 struct QueueView: View {
     @ObservedObject var model: QueueModel
     @State private var link = ""
-    @State private var browsing: Channel?
     @State private var selected: String?
 
     init(model: QueueModel) { self.model = model }
@@ -96,18 +105,24 @@ struct QueueView: View {
                 SettingsView(model: model)
             } else {
                 HStack(spacing: 0) {
-                    channelList.frame(width: 250)
+                    LibraryList(model: model).frame(width: 220)
                     Divider()
-                    queueList
+                    switch model.place {
+                    case .queue: queueList
+                    case .videos: SavedVideos(model: model)
+                    case .channel(let id):
+                        if let channel = model.channels.first(where: { $0.id == id }) {
+                            ChannelVideos(model: model, channel: channel).id(id)
+                        } else {
+                            queueList
+                        }
+                    }
                 }
                 Divider()
                 addBar.padding(12)
             }
         }
         .frame(minWidth: 700, minHeight: 420)
-        .sheet(item: $browsing) { channel in
-            BrowseView(model: model, channel: channel, close: { browsing = nil })
-        }
     }
 
     private var nowPlaying: some View {
@@ -123,7 +138,7 @@ struct QueueView: View {
                 .disabled(model.tracks.isEmpty)
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.status).font(.headline).lineLimit(1)
-                Text(model.place).font(.caption.monospacedDigit()).foregroundColor(.secondary)
+                Text(model.time).font(.caption.monospacedDigit()).foregroundColor(.secondary)
             }
             Spacer()
             Image(systemName: "speaker.wave.1.fill").foregroundColor(.secondary)
@@ -132,46 +147,6 @@ struct QueueView: View {
                 .accessibilityLabel("Volume")
             Button("Open in browser", action: model.openInBrowser)
                 .disabled(model.tracks.isEmpty)
-        }
-    }
-
-    private var channelList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Channels").font(.headline).padding(10)
-            List {
-                ForEach(model.channels) { channel in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Picture(url: channel.picture.flatMap { URL(string: $0) }, icon: "person.fill",
-                                    width: 32, height: 32, radius: 16)
-                            Text(channel.name).lineLimit(1)
-                            Spacer()
-                            Button(action: { model.removeChannel(channel.id) }) { Image(systemName: "xmark") }
-                                .buttonStyle(.borderless)
-                                .help("Remove this channel")
-                                .accessibilityLabel("Remove \(channel.name)")
-                        }
-                        Picker("", selection: Binding(get: { channel.mode },
-                                                      set: { model.setMode(channel.id, $0) })) {
-                            ForEach(Channel.Mode.allCases) { mode in
-                                Text(mode.name).tag(mode)
-                            }
-                        }
-                        .labelsHidden()
-                        Button("Pick videos…") { browsing = channel }.controlSize(.small)
-                    }
-                    .padding(.vertical, 4)
-                    .contentShape(Rectangle())
-                    .contextMenu {
-                        Button("Open channel in browser") { model.openLink(channel.link) }
-                        Button("Copy link") { model.copyLink(channel.link) }
-                    }
-                }
-            }
-            Button(model.isRebuilding ? "Getting videos…" : "Rebuild queue from channels", action: model.rebuild)
-                .disabled(model.isRebuilding || model.channels.isEmpty)
-                .help("Gets fresh videos using the choices above. What's playing now and videos you picked are kept.")
-                .padding(10)
         }
     }
 
@@ -214,10 +189,15 @@ struct QueueView: View {
                 .frame(width: 20)
             Picture(url: model.thumbnail(track), icon: "play.rectangle", width: 72, height: 40, radius: 4)
                 .opacity(place < model.index ? 0.5 : 1)
-            Text(track.title)
-                .fontWeight(place == model.index ? .semibold : .regular)
-                .foregroundColor(place < model.index && selected != track.id ? .secondary : .primary)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(track.title)
+                    .fontWeight(place == model.index ? .semibold : .regular)
+                    .foregroundColor(place < model.index && selected != track.id ? .secondary : .primary)
+                    .lineLimit(2)
+                if let channel = track.channel {
+                    Text(channel).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                }
+            }
             if track.picked {
                 Image(systemName: "pin.fill").font(.caption).foregroundColor(.secondary).help("Picked by you")
             }
@@ -234,8 +214,7 @@ struct QueueView: View {
         .padding(.vertical, 2)
         .contentShape(Rectangle())
         .contextMenu {
-            Button("Open in browser") { model.openVideo(track) }
-            Button("Copy link") { model.copyLink(track.pageURL) }
+            LinkButtons(model: model, video: track)
             Divider()
             Button("Play now") { model.play(place) }
             Button("Play next") { model.move(place, model.index + 1) }
@@ -261,66 +240,5 @@ struct QueueView: View {
     private func add() {
         let text = link.trimmingCharacters(in: .whitespacesAndNewlines)
         if !text.isEmpty, model.addLink(text) { link = "" }
-    }
-}
-
-/// A channel's newest videos, to pick from.
-struct BrowseView: View {
-    @ObservedObject var model: QueueModel
-    let channel: Channel
-    let close: () -> Void
-    @State private var videos: [Track] = []
-    @State private var note = "Getting videos…"
-
-    init(model: QueueModel, channel: Channel, close: @escaping () -> Void) {
-        self.model = model
-        self.channel = channel
-        self.close = close
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(channel.name).font(.headline)
-            if videos.isEmpty {
-                Text(note).foregroundColor(.secondary)
-                Spacer()
-            } else {
-                List(videos) { video in
-                    HStack {
-                        Picture(url: model.thumbnail(video), icon: "play.rectangle", width: 72, height: 40, radius: 4)
-                        Text(video.title).lineLimit(2)
-                        Spacer()
-                        if model.tracks.contains(where: { $0.id == video.id && $0.picked }) {
-                            Text("Added").foregroundColor(.secondary)
-                        } else {
-                            Button("Play next") { model.addVideo(video, true) }
-                            Button("Add to end") { model.addVideo(video, false) }
-                        }
-                    }
-                    .contentShape(Rectangle())
-                    .contextMenu {
-                        Button("Open in browser") { model.openVideo(video) }
-                        Button("Copy link") { model.copyLink(video.pageURL) }
-                    }
-                }
-            }
-            HStack {
-                Spacer()
-                Button("Done", action: close).keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding()
-        .frame(width: 580, height: 420)
-        .onAppear {
-            model.browse(channel) { result in
-                switch result {
-                case .success(let found):
-                    videos = found
-                    if found.isEmpty { note = "No videos found." }
-                case .failure(let error):
-                    note = "Could not get the videos: " + error.message
-                }
-            }
-        }
     }
 }

@@ -1,6 +1,11 @@
 # What's new
 
-## 0.17.1
+## 0.18.0
+- The left side of the window now has the **Queue** and your **Library**. The queue is what plays. The library is what you keep.
+- **Videos** keeps the single videos you add, even after they have played or left the queue.
+- Click a channel to see its newest videos, add any of them, and choose how it fills the queue. This replaces "Pick videos…".
+- Videos in the queue show their channel.
+- Right-click a video to save it or to add its channel.
 - **Watch on YouTube** is now right below the video's title and time in the menu. It was called Open in browser.
 
 ## 0.17.0

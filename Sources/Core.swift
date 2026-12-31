@@ -12,6 +12,9 @@ struct Track: Equatable, Codable, Identifiable {
     var picked = false
     /// In seconds, once known.
     var length: Double? = nil
+    /// The channel or playlist it came from, if known.
+    var channel: String? = nil
+    var channelLink: String? = nil
     var pageURL: String { return "https://www.youtube.com/watch?v=" + id }
     var thumbnail: URL? { return URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg") }
 }
@@ -42,9 +45,35 @@ struct Library: Equatable, Codable {
     var tracks: [Track] = []
     var index = 0
     var position: Double = 0
+    /// Single videos you keep, newest first, whether or not they are queued.
+    /// Missing in files from before 0.18, so it has to be optional: otherwise those can't be read at all.
+    private var saved: [Track]? = []
+
+    var videos: [Track] { return saved ?? [] }
 
     static func load(_ file: URL) -> Library? {
-        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Library.self, from: $0) }
+        return (try? Data(contentsOf: file)).flatMap(read)
+    }
+
+    static func read(_ data: Data) -> Library? {
+        guard var library = try? JSONDecoder().decode(Library.self, from: data) else { return nil }
+        // Until 0.18, the videos you picked only existed in the queue.
+        if library.saved == nil { library.saved = library.tracks.filter { $0.picked } }
+        return library
+    }
+
+    mutating func keep(_ video: Track) {
+        guard !videos.contains(where: { $0.id == video.id }) else { return }
+        var video = video
+        video.picked = true
+        saved = [video] + videos
+    }
+
+    mutating func forget(_ id: String) { saved = videos.filter { $0.id != id } }
+
+    mutating func update(_ id: String, _ change: (inout Track) -> Void) {
+        guard let place = videos.firstIndex(where: { $0.id == id }) else { return }
+        change(&saved![place])
     }
 
     func save(_ file: URL) throws {
@@ -57,7 +86,9 @@ struct Library: Equatable, Codable {
     init(oldList text: String) {
         for line in sourceLines(text) {
             if let id = videoID(line) {
-                tracks.append(Track(id: id, title: "Video " + id, picked: true))
+                let video = Track(id: id, title: "Video " + id, picked: true)
+                tracks.append(video)
+                keep(video)
             } else {
                 channels.append(Channel(link: line, name: channelName(line)))
             }
@@ -273,7 +304,11 @@ final class SleepPlayer {
     /// Adds videos you picked at the end, or right after the current one. Videos already queued are moved.
     func add(_ new: [Track], next: Bool = false) {
         let playing = current?.id
-        let chosen = new.filter { $0.id != playing }.map { Track(id: $0.id, title: $0.title, picked: true, length: $0.length) }
+        let chosen = new.filter { $0.id != playing }.map { track -> Track in
+            var track = track
+            track.picked = true
+            return track
+        }
         let ids = Set(chosen.map { $0.id })
         tracks.removeAll { ids.contains($0.id) }
         index = tracks.firstIndex { $0.id == playing } ?? 0
@@ -289,9 +324,9 @@ final class SleepPlayer {
         onChange?()
     }
 
-    func rename(_ id: String, _ title: String) {
+    func update(_ id: String, _ change: (inout Track) -> Void) {
         guard let place = tracks.firstIndex(where: { $0.id == id }) else { return }
-        tracks[place].title = title
+        change(&tracks[place])
         onChange?()
     }
 
@@ -654,7 +689,7 @@ final class YtDlpSource: TrackSource {
             var lastError: SourceError?
             for channel in wanted {
                 let shuffle = channel.mode == .shuffle
-                switch self.videos(channel.link, limit: shuffle ? 200 : self.perChannel) {
+                switch self.videos(channel, limit: shuffle ? 200 : self.perChannel) {
                 case .success(let found):
                     lists.append(shuffle ? Array(found.shuffled().prefix(self.perChannel)) : found)
                 case .failure(let error):
@@ -670,7 +705,7 @@ final class YtDlpSource: TrackSource {
     /// The newest videos of one channel, for picking by hand.
     func browse(_ channel: Channel, completion: @escaping (Result<[Track], SourceError>) -> Void) {
         queue.async {
-            let result = self.videos(channel.link, limit: 100)
+            let result = self.videos(channel, limit: 100)
             DispatchQueue.main.async { completion(result) }
         }
     }
@@ -685,8 +720,15 @@ final class YtDlpSource: TrackSource {
         }
     }
 
-    private func videos(_ link: String, limit: Int) -> Result<[Track], SourceError> {
-        return run(["--flat-playlist", "--playlist-end", String(limit), "-J", listingURL(link)]).map(parseListing)
+    private func videos(_ channel: Channel, limit: Int) -> Result<[Track], SourceError> {
+        return run(["--flat-playlist", "--playlist-end", String(limit), "-J", listingURL(channel.link)]).map { data in
+            parseListing(data).map { track in
+                var track = track
+                track.channel = channel.name
+                track.channelLink = channel.link
+                return track
+            }
+        }
     }
 
     func resolve(_ track: Track, method: Method, completion: @escaping (Result<Stream, SourceError>) -> Void) {
@@ -1082,4 +1124,11 @@ struct ScreenGuard {
         isArmed = false
         return .leaveOn
     }
+}
+
+/// Reads YouTube's short description of one video.
+func parseVideo(_ id: String, _ data: Data) -> Track? {
+    guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+          let title = root["title"] as? String else { return nil }
+    return Track(id: id, title: title, channel: root["author_name"] as? String, channelLink: root["author_url"] as? String)
 }

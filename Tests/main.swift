@@ -203,6 +203,15 @@ do {
 }
 do {
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let old = #"{"channels":[],"index":1,"position":5,"tracks":[{"id":"a","title":"A","picked":true},{"id":"b","title":"B","picked":false}]}"#
+    var kept = Library.read(Data(old.utf8))
+    expect(kept?.tracks.count == 2 && kept?.position == 5 && kept?.videos.map { $0.id } == ["a"], "a queue saved by an older version is read, and its picked videos are kept")
+    kept?.forget("a"); kept?.keep(Track(id: "c", title: "C")); kept?.keep(Track(id: "c", title: "C"))
+    kept?.update("c") { $0.title = "New" }
+    let again = kept.flatMap { try? JSONEncoder().encode($0) }.flatMap(Library.read)
+    expect(again == kept && again?.videos.map { $0.title } == ["New"] && again?.tracks.count == 2, "saved videos are separate from the queue")
+    let page = parseVideo("x", Data(#"{"title":"T","author_name":"N","author_url":"https://www.youtube.com/@n"}"#.utf8))
+    expect(page?.title == "T" && page?.channel == "N" && page?.channelLink == "https://www.youtube.com/@n", "a video's channel is read")
     var library = Library(oldList: "# x\nhttps://www.youtube.com/@Majuular\nhttps://youtu.be/v1\n")
     expect(library.channels.map { $0.name } == ["Majuular"] && library.tracks.map { $0.id } == ["v1"], "the old channel list is carried over")
     library.channels[0].mode = .shuffle; library.position = 12

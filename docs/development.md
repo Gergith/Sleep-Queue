@@ -8,6 +8,7 @@ Sleep Queue is a small Swift app with no dependencies of its own. It uses two pr
 | `Sources/main.swift` | The sound player, menu and window handling |
 | `Sources/QueueWindow.swift` | The window |
 | `Sources/Updater.swift` | Updates for the app, yt-dlp and Deno |
+| `Sources/LibraryViews.swift` | The library: saved videos and channel pages |
 | `Sources/SettingsView.swift` | The Settings tab |
 | `Sources/Developer.swift` | The screenshot and other commands used while developing |
 

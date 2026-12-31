@@ -13,6 +13,7 @@
 | Carries on after the internet drops | – | ✓ simulated |
 | Skips a video that won't play | – | ✓ simulated |
 | Queue window opens | ✓ 0.5 | ✓ screenshot |
+| Saved videos and channel pages | – | ✓ screenshot, saving and loading |
 | Settings tab | – | ✓ screenshot |
 | Rebuild queue from channels | ✓ before 0.13 | ✓ simulated |
 | Reorder, remove and shuffle | – | ✓ logic only |

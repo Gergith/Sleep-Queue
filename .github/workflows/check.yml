@@ -33,3 +33,5 @@ jobs:
         run: |
           base64 -b 2000 -i docs/images/queue.png | sed 's/^/PNG:/'
           base64 -b 2000 -i docs/images/settings.png | sed 's/^/SET:/'
+          base64 -b 2000 -i docs/images/channel.png | sed 's/^/CHA:/'
+          base64 -b 2000 -i docs/images/videos.png | sed 's/^/VID:/'

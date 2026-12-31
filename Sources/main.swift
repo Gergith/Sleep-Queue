@@ -438,6 +438,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func connectModel() {
         model.channels = library.channels
+        model.videos = library.videos
         model.togglePlay = { [weak self] in self?.togglePlay() }
         model.skip = { [weak self] in self?.sleepPlayer.skip() }
         model.openInBrowser = { [weak self] in self?.openInBrowser() }
@@ -455,13 +456,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         model.shuffle = { [weak self] in self?.sleepPlayer.shuffleUpcoming() }
         model.rebuild = { [weak self] in self?.rebuild() }
         model.addLink = { [weak self] link in self?.addLink(link) ?? false }
-        model.addVideo = { [weak self] video, next in self?.sleepPlayer.add([video], next: next) }
+        model.addVideos = { [weak self] videos, next in self?.sleepPlayer.add(videos, next: next) }
+        model.keepVideo = { [weak self] video in self?.changeVideos { $0.keep(video) } }
+        model.forgetVideo = { [weak self] id in self?.changeVideos { $0.forget(id) } }
+        model.addChannelOf = { [weak self] video in self?.addChannel(of: video) }
         model.setMode = { [weak self] id, mode in
             self?.changeChannels { channels in
                 if let place = channels.firstIndex(where: { $0.id == id }) { channels[place].mode = mode }
             }
         }
         model.removeChannel = { [weak self] id in
+            self?.model.place = .queue
+            self?.model.listings[id] = nil
             self?.changeChannels { channels in channels.removeAll { $0.id == id } }
         }
         model.browse = { [weak self] channel, completion in self?.source.browse(channel, completion: completion) }
@@ -487,6 +493,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    private func changeVideos(_ change: (inout Library) -> Void) {
+        change(&library)
+        model.videos = library.videos
+        save()
+    }
+
+    private func addChannel(of video: Track) {
+        if let link = video.channelLink { _ = addLink(link); return }
+        model.message = "Finding the channel…"
+        lookUp(video.id) { [weak self] found in
+            guard let self = self else { return }
+            guard let link = found?.channelLink, self.addLink(link) else {
+                self.model.message = "Could not find the channel of that video."
+                return
+            }
+        }
+    }
+
     private func changeChannels(_ change: (inout [Channel]) -> Void) {
         change(&library.channels)
         model.channels = library.channels
@@ -506,9 +530,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private func addLink(_ link: String, next: Bool = false) -> Bool {
         if let id = videoID(link) {
-            sleepPlayer.add([Track(id: id, title: "Video " + id)], next: next)
-            model.message = next ? "Added to play next." : "Added to the end of the queue."
-            fetchTitle(id)
+            let known = library.videos.first { $0.id == id } ?? sleepPlayer.tracks.first { $0.id == id }
+            let video = known ?? Track(id: id, title: "Video " + id)
+            sleepPlayer.add([video], next: next)
+            changeVideos { $0.keep(video) }
+            model.message = next ? "Saved, and added to play next." : "Saved, and added to the end of the queue."
+            lookUp(id) { [weak self] found in
+                guard let found = found else { return }
+                let change = { (track: inout Track) in
+                    track.title = found.title
+                    track.channel = found.channel
+                    track.channelLink = found.channelLink
+                }
+                self?.sleepPlayer.update(id, change)
+                self?.changeVideos { $0.update(id, change) }
+            }
             save()
             return true
         }
@@ -517,7 +553,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return false
         }
         let link = cleanListLink(link)
-        if library.channels.contains(where: { $0.link == link }) {
+        if library.channels.contains(where: { $0.link.lowercased() == link.lowercased() }) {
             model.message = "You already have that one."
         } else {
             let channel = Channel(link: link, name: channelName(link))
@@ -552,15 +588,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
-    private func fetchTitle(_ id: String) {
+    /// Asks YouTube for a video's title and channel.
+    private func lookUp(_ id: String, completion: @escaping (Track?) -> Void) {
         var parts = URLComponents(string: "https://www.youtube.com/oembed")!
         parts.queryItems = [URLQueryItem(name: "url", value: "https://www.youtube.com/watch?v=" + id),
                             URLQueryItem(name: "format", value: "json")]
         URLSession.shared.dataTask(with: parts.url!) { data, _, _ in
-            guard let data = data,
-                  let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-                  let title = root["title"] as? String else { return }
-            DispatchQueue.main.async { [weak self] in self?.sleepPlayer.rename(id, title) }
+            let video = data.flatMap { parseVideo(id, $0) }
+            DispatchQueue.main.async { completion(video) }
         }.resume()
     }
 
@@ -591,6 +626,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func openQueue() {
         model.tab = .queue
+        model.place = .queue
         showWindow()
     }
 
@@ -691,7 +727,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let text = sleepPlayer.current.map { progress(sleepPlayer.position, of: $0.length) } ?? ""
         timeItem.title = text
         timeItem.isHidden = text.isEmpty
-        if model.place != text { model.place = text }
+        if model.time != text { model.time = text }
     }
 
     private func refresh() {
