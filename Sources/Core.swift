@@ -1008,3 +1008,41 @@ func findChecksum(of name: String, in list: String) -> String? {
     }
     return nil
 }
+
+// MARK: Only keys wake the screen
+
+/// Decides what to do after the screen lights up. macOS doesn't let an app stop the mouse from
+/// waking the screen, so when only the mouse did it, the screen is turned off again.
+struct ScreenGuard {
+    enum Choice { case wait, turnOff, leaveOn }
+
+    /// Set when the app turns the screen off, until something other than the mouse wakes it.
+    private(set) var isArmed = false
+    private var mouseWakes: [TimeInterval] = []
+
+    mutating func arm() {
+        isArmed = true
+        mouseWakes = []
+    }
+
+    mutating func disarm() { isArmed = false }
+
+    /// Ask a few times a second after a wake. `now` only has to count up in seconds.
+    /// The other times are how many seconds ago each thing happened.
+    mutating func choose(now: TimeInterval, wake: TimeInterval, mouse: TimeInterval, key: TimeInterval) -> Choice {
+        guard isArmed else { return .leaveOn }
+        // The event that wakes the screen comes up to a few seconds before the screen is on.
+        let start = wake + 3
+        if key <= start { return stayOn() }
+        if mouse > start { return wake < 1 ? .wait : stayOn() } // The lid or the charger, for example.
+        if mouse < 1 { return .wait } // Still moving, so it would only light up again.
+        mouseWakes = mouseWakes.filter { now - $0 < 60 } + [now]
+        // The way out if keys go unnoticed: the fourth time within a minute, the screen stays on.
+        return mouseWakes.count > 3 ? stayOn() : .turnOff
+    }
+
+    private mutating func stayOn() -> Choice {
+        isArmed = false
+        return .leaveOn
+    }
+}

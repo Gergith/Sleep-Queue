@@ -186,6 +186,11 @@ final class SystemAudio: NSObject, AudioEngine {
     }
 }
 
+/// How long ago any of these last happened. Needs no permission, and doesn't say which key it was.
+private func secondsSince(_ events: [CGEventType]) -> TimeInterval {
+    return events.map { CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: $0) }.min() ?? .infinity
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private let audio = SystemAudio()
     private var sleepPlayer: SleepPlayer!
@@ -203,6 +208,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var nextUpdateCheck = Date.distantPast
     private var idleSince = Date()
     private let updateItem = NSMenuItem(title: "Check for updates", action: #selector(AppDelegate.updateNow), keyEquivalent: "")
+    private let keysItem = NSMenuItem(title: "Only keys wake the screen", action: #selector(AppDelegate.toggleKeysOnly), keyEquivalent: "")
+    private var screenGuard = ScreenGuard()
+    private var guardTimer: Timer?
     private let autoItem = NSMenuItem(title: "Update automatically", action: #selector(AppDelegate.toggleAutoUpdate), keyEquivalent: "")
     private var library = Library()
     private var savedLibrary = Library()
@@ -242,6 +250,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         connectModel()
 
         setVolume(UserDefaults.standard.object(forKey: "volume") as? Double ?? 0.4)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(screenWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
         writeLog(nameAndVersion + " opened")
         refresh()
         let links = waitingLinks
@@ -597,6 +607,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Turn screen off now", action: #selector(screenOff), keyEquivalent: ""))
+        keysItem.state = onlyKeysWake ? .on : .off
+        keysItem.toolTip = "After “Turn screen off now”, moving the mouse turns the screen on only for a moment."
+        menu.addItem(keysItem)
         menu.addItem(NSMenuItem(title: "Open in browser", action: #selector(openInBrowser), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Set up Firefox button…", action: #selector(setUpBrowserButton), keyEquivalent: ""))
         menu.addItem(updateItem)
@@ -677,7 +690,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         UserDefaults.standard.set(value, forKey: "volume")
     }
 
+    private var onlyKeysWake: Bool { return UserDefaults.standard.bool(forKey: "onlyKeysWake") }
+
+    @objc private func toggleKeysOnly() {
+        UserDefaults.standard.set(!onlyKeysWake, forKey: "onlyKeysWake")
+        keysItem.state = onlyKeysWake ? .on : .off
+        if !onlyKeysWake { screenGuard.disarm() }
+    }
+
     @objc private func screenOff() {
+        if onlyKeysWake { screenGuard.arm() }
+        sleepScreen()
+    }
+
+    @objc private func screenWoke() {
+        guard screenGuard.isArmed else { return }
+        guardTimer?.invalidate()
+        let woke = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] timer in
+            guard let self = self else { return timer.invalidate() }
+            let now = ProcessInfo.processInfo.systemUptime
+            let mouse = secondsSince([.mouseMoved, .leftMouseDown, .rightMouseDown, .leftMouseDragged, .scrollWheel])
+            let key = secondsSince([.keyDown, .flagsChanged])
+            let choice = self.screenGuard.choose(now: now, wake: now - woke, mouse: mouse, key: key)
+            if choice == .wait { return }
+            timer.invalidate()
+            writeLog(String(format: "Screen woke, %@ (mouse %.0f s ago, key %.0f s ago)",
+                            choice == .turnOff ? "turning it off again" : "leaving it on", mouse, key))
+            if choice == .turnOff { self.sleepScreen() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        guardTimer = timer
+    }
+
+    private func sleepScreen() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
         process.arguments = ["displaysleepnow"]

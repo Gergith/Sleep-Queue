@@ -142,6 +142,26 @@ do {
     expect(fetches == 2 && p.current?.id == "b" && p.recoveries == 0, "an early link that gets old is replaced before it is needed")
 }
 
+do {
+    var screen = ScreenGuard()
+    expect(screen.choose(now: 0, wake: 0.2, mouse: 0.1, key: 900) == .leaveOn, "the mouse wakes the screen when the setting is off")
+    screen.arm()
+    expect(screen.choose(now: 100, wake: 0.2, mouse: 0.1, key: 900) == .wait
+           && screen.choose(now: 101.2, wake: 1.4, mouse: 1.2, key: 901) == .turnOff && screen.isArmed,
+           "a bumped mouse turns the screen on only for a moment")
+    expect(screen.choose(now: 110, wake: 0.2, mouse: 9, key: 0.6) == .leaveOn && !screen.isArmed, "a key wakes the screen")
+    screen.arm()
+    expect(screen.choose(now: 200, wake: 1, mouse: 0.2, key: 0.1) == .leaveOn, "a key wins while the mouse is moving")
+    screen.arm()
+    expect(screen.choose(now: 300, wake: 0.2, mouse: 900, key: 900) == .wait
+           && screen.choose(now: 301, wake: 1.2, mouse: 901, key: 901) == .leaveOn, "opening the lid leaves the screen on")
+    screen.arm()
+    let quick = [400.0, 405, 410, 415].map { screen.choose(now: $0, wake: 2, mouse: 1.5, key: 900) }
+    expect(quick == [.turnOff, .turnOff, .turnOff, .leaveOn], "moving the mouse four times in a minute gets the screen back")
+    screen.arm()
+    let slow = [500.0, 600, 700, 800, 900].map { screen.choose(now: $0, wake: 2, mouse: 1.5, key: 900) }
+    expect(slow.allSatisfy { $0 == .turnOff }, "bumps spread over the night never keep the screen on")
+}
 expect(videoID("https://www.youtube.com/watch?v=abc&t=5") == "abc" && videoID("https://youtu.be/xyz") == "xyz"
        && videoID("https://www.youtube.com/@Majuular") == nil, "video links are recognised")
 expect(listingURL("https://www.youtube.com/@Majuular") == "https://www.youtube.com/@Majuular/videos"
