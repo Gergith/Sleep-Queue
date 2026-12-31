@@ -4,11 +4,13 @@ import SwiftUI
 /// Commands used while developing, never by the app itself:
 ///   SleepQueue --screenshot FILE     draws the queue window with made-up data
 ///   SleepQueue --get-tools FOLDER    fetches yt-dlp and Deno the way the app does
+///   SleepQueue --check-resume LINK   plays an audio file of pieces from the middle and checks the time
 func runDeveloperCommand(_ arguments: [String]) -> Bool {
     guard arguments.count == 3 else { return false }
     switch arguments[1] {
     case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]))
     case "--get-tools": getToolsForTesting(URL(fileURLWithPath: arguments[2]))
+    case "--check-resume": checkResume(arguments[2])
     default: return false
     }
     return true
@@ -22,6 +24,24 @@ private func getToolsForTesting(_ folder: URL) {
             exit(updater.hasTools && !second.contains("is now") ? 0 : 1)
         }
     }
+    RunLoop.main.run()
+}
+
+/// The sound must start at the place it was asked for, and the time must count from there.
+private func checkResume(_ link: String) {
+    guard let url = URL(string: link), let data = try? Data(contentsOf: url),
+          let list = makePlaylist(start: data, link: link) else { print("Could not read the audio file"); exit(1) }
+    let audio = SystemAudio()
+    audio.load(Stream(url: url, playlist: list, headers: [:], title: nil, duration: nil, expires: nil), at: 100)
+    audio.play()
+    var places: [Double] = []
+    let timer = Timer(timeInterval: 1, repeats: true) { _ in
+        places.append(audio.position)
+        guard places.count == 10 else { return }
+        print("Places after each second: " + places.map { String(format: "%.1f", $0) }.joined(separator: " "))
+        exit(places.allSatisfy { $0 >= 99.9 } && places[9] - places[4] > 4 && places[9] < 111 ? 0 : 1)
+    }
+    RunLoop.main.add(timer, forMode: .common)
     RunLoop.main.run()
 }
 

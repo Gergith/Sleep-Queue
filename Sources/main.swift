@@ -94,6 +94,7 @@ final class SystemAudio: NSObject, AudioEngine {
     private var nextDeck: Deck?
     private var start: Double = 0
     private var ready = false
+    private var wantsToPlay = false
     private var statusWatch: NSKeyValueObservation?
 
     override init() {
@@ -157,19 +158,34 @@ final class SystemAudio: NSObject, AudioEngine {
 
     private func becameReady(_ item: AVPlayerItem) {
         guard item === deck?.item, item.status == .readyToPlay, !ready else { return }
-        guard start > 0 else { ready = true; return }
-        item.seek(to: CMTime(seconds: start, preferredTimescale: 600)) { [weak self] finished in
+        guard start > 0 else { return begin() }
+        // Without zero tolerance, macOS starts at the beginning of a piece, up to half a minute early.
+        item.seek(to: CMTime(seconds: start, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] finished in
             DispatchQueue.main.async {
-                guard let self = self, finished, item === self.deck?.item else { return }
-                self.ready = true
+                guard let self = self, item === self.deck?.item else { return }
+                if finished { return self.begin() }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.becameReady(item) }
             }
         }
     }
 
+    private func begin() {
+        ready = true
+        if wantsToPlay { deck?.player.play() }
+    }
+
     private func applyVolume() { deck?.player.volume = Float(min(1, volume * gain)) }
 
-    func play() { deck?.player.play() }
-    func pause() { deck?.player.pause() }
+    /// The sound only starts once the right place is found, so you never hear the beginning first.
+    func play() {
+        wantsToPlay = true
+        if ready { deck?.player.play() }
+    }
+
+    func pause() {
+        wantsToPlay = false
+        deck?.player.pause()
+    }
 
     func stop() {
         statusWatch = nil

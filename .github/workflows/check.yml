@@ -16,6 +16,10 @@ jobs:
           "$RUNNER_TEMP/tests"
       - name: Build for Intel and Apple silicon
         run: bash scripts/build.sh "$RUNNER_TEMP/app" x86_64 arm64
+      - name: Resume in the middle of a video
+        run: |
+          python3 Tests/server.py Tests/tone.m4a & sleep 2
+          "$RUNNER_TEMP/app/Sleep Queue.app/Contents/MacOS/SleepQueue" --check-resume http://127.0.0.1:8765/tone.m4a
       - name: Fetch yt-dlp and Deno the way the app does
         run: |
           "$RUNNER_TEMP/app/Sleep Queue.app/Contents/MacOS/SleepQueue" --get-tools "$RUNNER_TEMP/tools"

@@ -203,7 +203,15 @@ final class SleepPlayer {
     }
 
     /// Where the current video is right now, in seconds.
-    var position: Double { return state == .playing ? max(resumeAt, engine.position) : resumeAt }
+    var position: Double {
+        let position = engine.position
+        return state == .playing && (position > resumeAt || isSlightlyEarly(position)) ? position : resumeAt
+    }
+
+    /// The sound can start a little before the place it was asked for. Much earlier means it lost the place.
+    private func isSlightlyEarly(_ position: Double) -> Bool {
+        return position > 0 && position < resumeAt && resumeAt - position < 60
+    }
 
     var current: Track? { return tracks.indices.contains(index) ? tracks[index] : nil }
 
@@ -227,6 +235,11 @@ final class SleepPlayer {
             }
         case .listing, .loading, .waiting, .playing:
             if state != .playing { generation += 1; stream = nil; engine.stop() }
+            if state == .playing {
+                let place = position
+                secondsPlayed += max(0, place - resumeAt)
+                resumeAt = place
+            }
             engine.pause()
             log("Paused at \(clock(resumeAt))")
             set(.paused)
@@ -485,6 +498,10 @@ final class SleepPlayer {
             return
         }
         let position = engine.position
+        if isSlightlyEarly(position) {
+            resumeAt = position
+            lastMoved = time
+        }
         let moved = position - resumeAt
         if moved > 0 {
             secondsPlayed += moved

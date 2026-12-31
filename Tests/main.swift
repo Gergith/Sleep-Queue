@@ -239,6 +239,21 @@ for file in CommandLine.arguments.dropFirst(4) { // Saved channel listings.
     expect(real.name != nil && real.picture?.hasSuffix("=s88") == true, "real listing: \(real.name ?? "?") has a picture")
 }
 
+do {
+    let s = FakeSource(), e = FakeEngine()
+    s.tracks = [Track(id: "a", title: "a")]
+    let p = SleepPlayer(source: s, engine: e, now: { clockNow }, log: { _ in })
+    p.restore(s.tracks, index: 0, position: 1000)
+    p.togglePlay()
+    e.position = 980
+    expect(p.position == 980, "the time counts even if the sound starts a little early")
+    p.tick(); e.advance(7)
+    expect(p.position == 987, "the time keeps counting")
+    p.togglePlay()
+    expect(p.position == 987 && p.resumeAt == 987, "pausing keeps the exact second")
+    p.togglePlay(); e.position = 0
+    expect(p.position == 987, "a player that lost its place doesn't lose yours")
+}
 expect(progress(8530, of: 16651) == "2:22:10 / 4:37:31" && progress(185, of: 760) == "3:05 / 12:40"
        && progress(5, of: nil) == "0:05" && progress(65, of: 7200) == "0:01:05 / 2:00:00", "elapsed and full time are shown")
 expect(isNewer("0.10.1", than: "0.9.3") && isNewer("1.0.0", than: "0.15.2") && !isNewer("0.15.0", than: "0.15") && !isNewer("0.9", than: "0.14"), "versions are compared as numbers")

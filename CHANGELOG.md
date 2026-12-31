@@ -2,6 +2,8 @@
 
 ## 0.16.0
 - New setting in the menu: **Only keys wake the screen**. After **Turn screen off now**, a bumped mouse lights the screen only for a moment. Any key, such as Escape, turns it on properly. It's off until you choose it.
+- Fixed: after reopening the app, a video could start up to half a minute early, with the elapsed time stuck until it caught up.
+- Pausing remembers the exact second.
 
 ## 0.15.0
 - Sleep Queue now updates itself. Once a day it looks for a new version of the app, yt-dlp and Deno. The app is only replaced when nothing has played for ten minutes and its window is closed. You can turn this off, or check yourself, from the menu.
