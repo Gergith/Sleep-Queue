@@ -1,7 +1,7 @@
 # What's new
 
 ## 0.17.1
-- The menu says **Open video in browser**, so it's clear what opens.
+- **Open YouTube link** is now right below the video's title and time in the menu. It was called Open in browser.
 
 ## 0.17.0
 - The window has a **Settings** tab. The mouse setting, updates, Firefox buttons and the log have moved there, so the moon menu is shorter.
