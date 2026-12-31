@@ -28,6 +28,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: docs/images/queue.png
+          path: docs/images
       - name: Print the screenshot as text, for tools that can't download it
-        run: base64 -b 2000 -i docs/images/queue.png | sed 's/^/PNG:/'
+        run: |
+          base64 -b 2000 -i docs/images/queue.png | sed 's/^/PNG:/'
+          base64 -b 2000 -i docs/images/settings.png | sed 's/^/SET:/'

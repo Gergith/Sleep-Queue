@@ -3,12 +3,14 @@ import SwiftUI
 
 /// Commands used while developing, never by the app itself:
 ///   SleepQueue --screenshot FILE     draws the queue window with made-up data
+///   SleepQueue --screenshot-settings FILE     the same, on the Settings tab
 ///   SleepQueue --get-tools FOLDER    fetches yt-dlp and Deno the way the app does
 ///   SleepQueue --check-resume LINK   plays an audio file of pieces from the middle and checks the time
 func runDeveloperCommand(_ arguments: [String]) -> Bool {
     guard arguments.count == 3 else { return false }
     switch arguments[1] {
-    case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]))
+    case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue)
+    case "--screenshot-settings": takeScreenshot(URL(fileURLWithPath: arguments[2]), .settings)
     case "--get-tools": getToolsForTesting(URL(fileURLWithPath: arguments[2]))
     case "--check-resume": checkResume(arguments[2])
     default: return false
@@ -45,8 +47,10 @@ private func checkResume(_ link: String) {
     RunLoop.main.run()
 }
 
-private func takeScreenshot(_ file: URL) {
+private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab) {
     let model = QueueModel()
+    model.tab = tab
+    model.onlyKeysWake = true
     model.channels = [Channel(link: "demo1", name: "Quiet Histories"),
                       Channel(link: "demo2", name: "Lighthouse Radio", mode: .shuffle),
                       Channel(link: "demo3", name: "Slow Game Reviews", mode: .picked)]
@@ -69,7 +73,7 @@ private func takeScreenshot(_ file: URL) {
     let app = NSApplication.shared
     app.setActivationPolicy(.regular)
     app.appearance = NSAppearance(named: .darkAqua)
-    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 860, height: 540),
+    let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 860, height: 580),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
     window.title = nameAndVersion
     window.contentView = NSHostingView(rootView: QueueView(model: model))

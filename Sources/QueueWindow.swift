@@ -3,6 +3,16 @@ import SwiftUI
 
 /// What the window shows, and the actions its buttons call. AppDelegate fills these in.
 final class QueueModel: ObservableObject {
+    enum Tab: String, CaseIterable, Identifiable {
+        case queue = "Queue", settings = "Settings"
+        var id: String { return rawValue }
+    }
+
+    @Published var tab = Tab.queue
+    @Published var onlyKeysWake = false
+    @Published var updatesAutomatically = true
+    @Published var updateTitle = "Check for updates"
+    @Published var isUpdating = false
     @Published var tracks: [Track] = []
     @Published var index = 0
     @Published var status = ""
@@ -31,6 +41,12 @@ final class QueueModel: ObservableObject {
     var removeChannel: (String) -> Void = { _ in }
     var browse: (Channel, @escaping (Result<[Track], SourceError>) -> Void) -> Void = { _, _ in }
     var volumeChanged: (Double) -> Void = { _ in }
+    var setOnlyKeysWake: (Bool) -> Void = { _ in }
+    var setUpdatesAutomatically: (Bool) -> Void = { _ in }
+    var updateNow: () -> Void = {}
+    var setUpBrowser: () -> Void = {}
+    var showLog: () -> Void = {}
+    var clearLog: () -> Void = {}
 }
 
 /// A picture from the web, with an icon until it arrives or if there is none.
@@ -67,14 +83,25 @@ struct QueueView: View {
     var body: some View {
         VStack(spacing: 0) {
             nowPlaying.padding(12)
-            Divider()
-            HStack(spacing: 0) {
-                channelList.frame(width: 250)
-                Divider()
-                queueList
+            Picker("", selection: $model.tab) {
+                ForEach(QueueModel.Tab.allCases) { Text($0.rawValue).tag($0) }
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 200)
+            .padding(.bottom, 10)
             Divider()
-            addBar.padding(12)
+            if model.tab == .settings {
+                SettingsView(model: model)
+            } else {
+                HStack(spacing: 0) {
+                    channelList.frame(width: 250)
+                    Divider()
+                    queueList
+                }
+                Divider()
+                addBar.padding(12)
+            }
         }
         .frame(minWidth: 700, minHeight: 420)
         .sheet(item: $browsing) { channel in

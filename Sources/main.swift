@@ -224,10 +224,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var nextUpdateCheck = Date.distantPast
     private var idleSince = Date()
     private let updateItem = NSMenuItem(title: "Check for updates", action: #selector(AppDelegate.updateNow), keyEquivalent: "")
-    private let keysItem = NSMenuItem(title: "Only keys wake the screen", action: #selector(AppDelegate.toggleKeysOnly), keyEquivalent: "")
     private var screenGuard = ScreenGuard()
     private var guardTimer: Timer?
-    private let autoItem = NSMenuItem(title: "Update automatically", action: #selector(AppDelegate.toggleAutoUpdate), keyEquivalent: "")
     private var library = Library()
     private var savedLibrary = Library()
     private var window: NSWindow?
@@ -387,18 +385,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func checkForUpdates() {
         isUpdating = true
         nextUpdateCheck = Date().addingTimeInterval(86400)
-        updateItem.title = "Checking for updates…"
+        model.message = "Checking for updates…"
+        model.isUpdating = true
         updater.check { [weak self] summary in
             guard let self = self else { return }
             self.isUpdating = false
+            self.model.isUpdating = false
             self.model.message = summary
             self.showUpdateState()
         }
     }
 
     private func showUpdateState() {
-        updateItem.title = updater.readyApp.map { "Update to \($0.version) and reopen" } ?? "Check for updates"
-        autoItem.state = updatesAutomatically ? .on : .off
+        model.updateTitle = updater.readyApp.map { "Update to \($0.version) and reopen" } ?? "Check for updates"
+        // The menu only mentions updates when there is one to install.
+        updateItem.title = model.updateTitle
+        updateItem.isHidden = updater.readyApp == nil
     }
 
     private func installUpdate() {
@@ -419,9 +421,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if updater.readyApp != nil { installUpdate() } else { checkForUpdates() }
     }
 
-    @objc private func toggleAutoUpdate() {
-        UserDefaults.standard.set(!updatesAutomatically, forKey: "autoUpdate")
-        showUpdateState()
+    private func setUpdatesAutomatically(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: "autoUpdate")
+        model.updatesAutomatically = on
     }
 
     // MARK: Window
@@ -456,6 +458,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         model.browse = { [weak self] channel, completion in self?.source.browse(channel, completion: completion) }
         model.volumeChanged = { [weak self] value in self?.setVolume(value) }
+        model.onlyKeysWake = onlyKeysWake
+        model.setOnlyKeysWake = { [weak self] on in self?.setOnlyKeysWake(on) }
+        model.updatesAutomatically = updatesAutomatically
+        model.setUpdatesAutomatically = { [weak self] on in self?.setUpdatesAutomatically(on) }
+        model.updateNow = { [weak self] in self?.updateNow() }
+        model.setUpBrowser = { [weak self] in self?.setUpBrowserButton() }
+        model.showLog = { [weak self] in self?.showLog() }
+        model.clearLog = { [weak self] in
+            self?.clearLog()
+            self?.model.message = "Log cleared."
+        }
     }
 
     private func changeChannels(_ change: (inout [Channel]) -> Void) {
@@ -556,6 +569,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
     }
 
+    @objc private func openQueue() {
+        model.tab = .queue
+        showWindow()
+    }
+
+    @objc private func openSettings() {
+        model.tab = .settings
+        showWindow()
+    }
+
     /// Closing the window goes back to only the moon icon. The sound carries on.
     func windowWillClose(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -583,6 +606,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         edit.addItem(NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
         edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
         let app = NSMenu(title: "Sleep Queue")
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        app.addItem(settings)
         app.addItem(NSMenuItem(title: "Hide Sleep Queue", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         app.addItem(NSMenuItem(title: "Quit Sleep Queue", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         let window = NSMenu(title: "Window")
@@ -607,7 +633,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         timeItem.isEnabled = false
         menu.addItem(timeItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Open queue…", action: #selector(showWindow), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Open queue…", action: #selector(openQueue), keyEquivalent: ""))
         menu.addItem(playItem)
         menu.addItem(NSMenuItem(title: "Skip", action: #selector(skip), keyEquivalent: ""))
 
@@ -623,18 +649,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Turn screen off now", action: #selector(screenOff), keyEquivalent: ""))
-        keysItem.state = onlyKeysWake ? .on : .off
-        keysItem.toolTip = "After “Turn screen off now”, moving the mouse turns the screen on only for a moment."
-        menu.addItem(keysItem)
         menu.addItem(NSMenuItem(title: "Open in browser", action: #selector(openInBrowser), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Set up Firefox button…", action: #selector(setUpBrowserButton), keyEquivalent: ""))
+        menu.addItem(.separator())
         menu.addItem(updateItem)
-        menu.addItem(autoItem)
         showUpdateState()
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Show log", action: #selector(showLog), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Clear log", action: #selector(clearLog), keyEquivalent: ""))
-        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(quit), keyEquivalent: "q"))
         for item in menu.items where item.action != nil { item.target = self }
         menu.delegate = self
@@ -688,7 +707,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func togglePlay() {
         if library.channels.isEmpty && sleepPlayer.tracks.isEmpty {
-            showWindow()
+            openQueue()
             model.message = "Add a channel or video first, by pasting its YouTube link here."
         } else {
             sleepPlayer.togglePlay()
@@ -708,10 +727,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     private var onlyKeysWake: Bool { return UserDefaults.standard.bool(forKey: "onlyKeysWake") }
 
-    @objc private func toggleKeysOnly() {
-        UserDefaults.standard.set(!onlyKeysWake, forKey: "onlyKeysWake")
-        keysItem.state = onlyKeysWake ? .on : .off
-        if !onlyKeysWake { screenGuard.disarm() }
+    private func setOnlyKeysWake(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: "onlyKeysWake")
+        model.onlyKeysWake = on
+        if !on { screenGuard.disarm() }
     }
 
     @objc private func screenOff() {
