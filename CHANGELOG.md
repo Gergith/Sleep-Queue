@@ -1,5 +1,10 @@
 # What's new
 
+## 0.17.0
+- The window has a **Settings** tab. The mouse setting, updates, Firefox buttons and the log have moved there, so the moon menu is shorter.
+- The menu still shows an update when one is ready to install.
+- Command-comma opens Settings while the window is open.
+
 ## 0.16.0
 - New setting in the menu: **Only keys wake the screen**. After **Turn screen off now**, a bumped mouse lights the screen only for a moment. Any key, such as Escape, turns it on properly. It's off until you choose it.
 - Fixed: after reopening the app, a video could start up to half a minute early, with the elapsed time stuck until it caught up.

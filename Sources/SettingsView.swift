@@ -6,7 +6,7 @@ struct SettingsView: View {
 
     init(model: QueueModel) { self.model = model }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 group("Screen") {
@@ -31,19 +31,21 @@ struct SettingsView: View {
                         Button("Set up…", action: model.setUpBrowser)
                     }
                 }
-                group("Log") {
+                group("Something wrong?") {
                     action("Log", "Notes what played and any problems. Useful when something goes wrong.") {
                         Button("Show", action: model.showLog)
                         Button("Clear", action: model.clearLog)
                     }
                 }
-                if !model.message.isEmpty {
-                    Text(model.message).font(.caption).foregroundColor(.secondary)
-                }
             }
             .frame(maxWidth: 560, alignment: .leading)
             .padding(20)
             .frame(maxWidth: .infinity)
+        }
+        // Below the scrolling part, so an answer is always in sight.
+        if !model.message.isEmpty {
+            Divider()
+            Text(model.message).font(.caption).foregroundColor(.secondary).padding(10)
         }
     }
 

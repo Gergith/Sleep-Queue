@@ -43,10 +43,17 @@ Click the moon in the menu bar and choose **Open queue…** Paste the link of a 
 | Open queue… | Shows the window where you add, reorder and remove videos |
 | Play, Skip and the volume slider | What you'd expect |
 | Turn screen off now | Turns the screen off while the sound carries on |
-| Only keys wake the screen | After **Turn screen off now**, moving the mouse lights the screen only for a moment |
 | Open in browser | Opens the video on YouTube at the moment you're hearing |
-| Set up Firefox button… | Shows the two bookmark buttons, which should work in other browsers too |
+| Settings… | Opens the Settings tab of the window |
+
+| In Settings | What it does |
+|---|---|
+| Only keys wake the screen | After **Turn screen off now**, moving the mouse lights the screen only for a moment |
 | Update automatically | Looks for updates once a day |
+| Firefox buttons | Shows the two bookmark buttons, which should work in other browsers too |
+| Log | Shows what played and any problems |
+
+![The Settings tab](docs/images/settings.png)
 
 For the night, plug your Mac in and leave the lid open. Closing the lid puts it to sleep.
 
@@ -62,10 +69,10 @@ No. It streams the sound and keeps nothing.
 Not by YouTube. Its terms don't allow apps like this one, which play only the sound, in the background. YouTube could also block your internet address for a while. Sleep Queue is meant for personal use, and using it is your decision.
 
 **It stopped working. What now?**
-YouTube changes things now and then, and yt-dlp catches up, usually quickly. Choose **Check for updates** in the menu. If that doesn't help, choose **Show log** and open an issue with the last few lines.
+YouTube changes things now and then, and yt-dlp catches up, usually quickly. Choose **Check for updates** in Settings. If that doesn't help, choose **Show** next to Log and open an issue with the last few lines.
 
 **Moving the mouse turns the screen back on. Can I stop that?**
-Nearly. Turn on **Only keys wake the screen** in the menu. macOS doesn't let an app block the mouse completely, so the screen lights up for a second or two and turns off again. Press any key, such as Escape, to keep it on. If a key doesn't work, move the mouse four separate times within a minute.
+Nearly. Turn on **Only keys wake the screen** in Settings. macOS doesn't let an app block the mouse completely, so the screen lights up for a second or two and turns off again. Press any key, such as Escape, to keep it on. If a key doesn't work, move the mouse four separate times within a minute.
 
 **My Mac shows the lock screen. Is that a problem?**
 No, the sound carries on behind it. A real logout does stop it, so turn off any setting that logs you out when you're away.
