@@ -61,6 +61,7 @@ private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab, _ place: QueueMo
                   "How Lighthouses Were Built", "The Longest Village Cricket Match",
                   "A Slow Look at Every Farming Game of 1999", "Canals of the North, Part 2"]
     model.tracks = titles.enumerated().map { Track(id: "demo\($0.offset)", title: $0.element, picked: $0.offset == 4,
+                                                             length: [14410, 16651, 15128, 28805, 11047, 3125][$0.offset],
                                                              channel: ["Quiet Histories", "Lighthouse Radio", "Slow Game Reviews"][$0.offset % 3]) }
     model.videos = [model.tracks[4], Track(id: "demo7", title: "Night Train Across the Plains", length: 28800, channel: "Sleepy Railways"),
                     Track(id: "demo8", title: "A Short History of Tea, Told Slowly", length: 11220, channel: "Quiet Histories")]

@@ -194,8 +194,8 @@ struct QueueView: View {
                     .fontWeight(place == model.index ? .semibold : .regular)
                     .foregroundColor(place < model.index && selected != track.id ? .secondary : .primary)
                     .lineLimit(2)
-                if let channel = track.channel {
-                    Text(channel).font(.caption).foregroundColor(.secondary).lineLimit(1)
+                if !track.detail().isEmpty {
+                    Text(track.detail()).font(.caption).foregroundColor(.secondary).lineLimit(1)
                 }
             }
             if track.picked {

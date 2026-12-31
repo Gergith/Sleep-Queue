@@ -225,6 +225,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var idleSince = Date()
     private let updateItem = NSMenuItem(title: "Check for updates", action: #selector(AppDelegate.updateNow), keyEquivalent: "")
     private var screenGuard = ScreenGuard()
+    private var isFillingLengths = false
+    private var lengthsTried = Set<String>()
     private var guardTimer: Timer?
     private var escapeTimer: Timer?
     private var escapeSeen: TimeInterval = -.infinity
@@ -545,6 +547,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 self?.sleepPlayer.update(id, change)
                 self?.changeVideos { $0.update(id, change) }
             }
+            fillLengths()
             save()
             return true
         }
@@ -588,6 +591,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
     }
 
+    /// Finds the length of videos that don't have one yet, such as those added by their link.
+    /// One at a time, so it never holds up what is playing for long.
+    private func fillLengths() {
+        guard !isFillingLengths, updater.hasTools else { return }
+        let all = sleepPlayer.tracks + library.videos
+        guard let id = all.first(where: { $0.length == nil && !lengthsTried.contains($0.id) })?.id else { return }
+        lengthsTried.insert(id)
+        isFillingLengths = true
+        let finish = { [weak self] (length: Double?) in
+            guard let self = self else { return }
+            self.isFillingLengths = false
+            if let length = length {
+                self.sleepPlayer.update(id) { $0.length = length }
+                self.changeVideos { $0.update(id) { $0.length = length } }
+            }
+            self.fillLengths()
+        }
+        let known = (all + model.listings.values.joined()).first { $0.id == id && $0.length != nil }
+        if let known = known { finish(known.length) } else { source.length(of: id, completion: finish) }
+    }
+
     /// Asks YouTube for a video's title and channel.
     private func lookUp(_ id: String, completion: @escaping (Track?) -> Void) {
         var parts = URLComponents(string: "https://www.youtube.com/oembed")!
@@ -613,6 +637,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             window = new
         }
         describeChannels()
+        fillLengths()
         // While the window is open this is a normal app, so Command-Tab and the Dock can reach it.
         NSApp.setActivationPolicy(.regular)
         guard inFront else {

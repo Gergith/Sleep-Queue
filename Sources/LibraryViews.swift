@@ -138,9 +138,7 @@ struct VideoRow: View {
         self.showsChannel = showsChannel
     }
 
-    private var detail: String {
-        return [showsChannel ? video.channel : nil, video.length.map(clock)].compactMap { $0 }.joined(separator: " · ")
-    }
+    private var detail: String { return video.detail(withChannel: showsChannel) }
 
     var body: some View {
         HStack {

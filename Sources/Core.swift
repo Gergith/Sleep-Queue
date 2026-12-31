@@ -16,6 +16,10 @@ struct Track: Equatable, Codable, Identifiable {
     var channel: String? = nil
     var channelLink: String? = nil
     var pageURL: String { return "https://www.youtube.com/watch?v=" + id }
+    /// For example "Quiet Histories · 4:12:08", with only what is known.
+    func detail(withChannel: Bool = true) -> String {
+        return [withChannel ? channel : nil, length.map { progress($0, of: nil) }].compactMap { $0 }.joined(separator: " · ")
+    }
     var thumbnail: URL? { return URL(string: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg") }
 }
 
@@ -708,6 +712,17 @@ final class YtDlpSource: TrackSource {
         queue.async {
             let result = self.videos(channel, limit: 100)
             DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// How long a video is, in seconds.
+    func length(of id: String, completion: @escaping (Double?) -> Void) {
+        queue.async {
+            let result = self.run(["--no-playlist", "--ignore-no-formats-error", "--print", "duration",
+                                   "https://www.youtube.com/watch?v=" + id])
+            let text = (try? result.get()).map { String(decoding: $0, as: UTF8.self) } ?? ""
+            let length = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            DispatchQueue.main.async { completion(length) }
         }
     }
 

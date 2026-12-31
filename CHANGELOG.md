@@ -1,6 +1,7 @@
 # What's new
 
 ## 0.18.1
+- The queue shows how long each video is, and the app looks up the length of videos you add by their link.
 - If the next video can't be fetched early, the app tries again after 10 minutes instead of 30, and the log says why.
 
 ## 0.18.0

@@ -265,6 +265,9 @@ do {
     p.togglePlay(); e.position = 0
     expect(p.position == 987, "a player that lost its place doesn't lose yours")
 }
+expect(Track(id: "a", title: "a", length: 15128, channel: "C").detail() == "C · 4:12:08"
+       && Track(id: "a", title: "a", length: 760, channel: "C").detail(withChannel: false) == "12:40"
+       && Track(id: "a", title: "a").detail() == "", "a video's channel and length are shown")
 expect(progress(8530, of: 16651) == "2:22:10 / 4:37:31" && progress(185, of: 760) == "3:05 / 12:40"
        && progress(5, of: nil) == "0:05" && progress(65, of: 7200) == "0:01:05 / 2:00:00", "elapsed and full time are shown")
 expect(isNewer("0.10.1", than: "0.9.3") && isNewer("1.0.0", than: "0.15.2") && !isNewer("0.15.0", than: "0.15") && !isNewer("0.9", than: "0.14"), "versions are compared as numbers")
