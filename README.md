@@ -43,7 +43,7 @@ Click the moon in the menu bar and choose **Open queue…** Paste the link of a 
 | Open queue… | Shows the window where you add, reorder and remove videos |
 | Play, Skip and the volume slider | What you'd expect |
 | Turn screen off now | Turns the screen off while the sound carries on |
-| Open in browser | Opens the video on YouTube at the moment you're hearing |
+| Open video in browser | Opens the video on YouTube at the moment you're hearing |
 | Settings… | Opens the Settings tab of the window |
 
 | In Settings | What it does |
