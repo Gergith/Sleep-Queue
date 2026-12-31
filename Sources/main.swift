@@ -625,7 +625,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     }
 
     @objc private func openQueue() {
-        model.tab = .queue
+        model.tab = .player
         model.place = .queue
         showWindow()
     }

@@ -151,7 +151,11 @@ struct VideoRow: View {
             }
             Spacer()
             if model.isComing(video) {
-                Label("In queue", systemImage: "checkmark").foregroundColor(.secondary)
+                HStack(spacing: 4) {
+                    Image(systemName: "checkmark")
+                    Text("In queue")
+                }
+                .foregroundColor(.secondary)
             } else {
                 Button("Play next") { model.addVideos([video], true) }
                 Button("Add to end") { model.addVideos([video], false) }

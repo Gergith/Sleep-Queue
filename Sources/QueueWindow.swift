@@ -4,14 +4,14 @@ import SwiftUI
 /// What the window shows, and the actions its buttons call. AppDelegate fills these in.
 final class QueueModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case queue = "Queue", settings = "Settings"
+        case player = "Player", settings = "Settings"
         var id: String { return rawValue }
     }
 
     /// What is chosen on the left.
     enum Place: Hashable { case queue, videos, channel(String) }
 
-    @Published var tab = Tab.queue
+    @Published var tab = Tab.player
     @Published var place = Place.queue
     @Published var videos: [Track] = []
     /// Each channel's newest videos, once they have been fetched.

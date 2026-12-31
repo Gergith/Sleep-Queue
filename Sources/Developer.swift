@@ -9,9 +9,9 @@ import SwiftUI
 func runDeveloperCommand(_ arguments: [String]) -> Bool {
     guard arguments.count == 3 else { return false }
     switch arguments[1] {
-    case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue)
-    case "--screenshot-channel": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue, .channel("demo2"))
-    case "--screenshot-videos": takeScreenshot(URL(fileURLWithPath: arguments[2]), .queue, .videos)
+    case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]), .player)
+    case "--screenshot-channel": takeScreenshot(URL(fileURLWithPath: arguments[2]), .player, .channel("demo2"))
+    case "--screenshot-videos": takeScreenshot(URL(fileURLWithPath: arguments[2]), .player, .videos)
     case "--screenshot-settings": takeScreenshot(URL(fileURLWithPath: arguments[2]), .settings)
     case "--get-tools": getToolsForTesting(URL(fileURLWithPath: arguments[2]))
     case "--check-resume": checkResume(arguments[2])
