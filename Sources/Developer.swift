@@ -9,6 +9,8 @@ func runDeveloperCommand(_ arguments: [String]) -> Bool {
     switch arguments[1] {
     case "--screenshot": takeScreenshot(URL(fileURLWithPath: arguments[2]))
     case "--get-tools": getToolsForTesting(URL(fileURLWithPath: arguments[2]))
+    case "--try-hls": tryPlay(Double(arguments[2])!, hls: true)
+    case "--try-file": tryPlay(Double(arguments[2])!, hls: false)
     default: return false
     }
     return true

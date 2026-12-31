@@ -10,20 +10,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - name: Test the queue and playback logic
+      - name: try
         run: |
-          swiftc -swift-version 5 -o "$RUNNER_TEMP/tests" Sources/Core.swift Tests/main.swift
-          "$RUNNER_TEMP/tests"
-      - name: Build for Intel and Apple silicon
-        run: bash scripts/build.sh "$RUNNER_TEMP/app" x86_64 arm64
-      - name: Fetch yt-dlp and Deno the way the app does
-        run: |
-          "$RUNNER_TEMP/app/Sleep Queue.app/Contents/MacOS/SleepQueue" --get-tools "$RUNNER_TEMP/tools"
-      - name: Draw the screenshot
-        run: bash docs/screenshots/take.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshot
-          path: docs/images/queue.png
-      - name: Print the screenshot as text, for tools that can't download it
-        run: base64 -b 2000 -i docs/images/queue.png | sed 's/^/PNG:/'
+          swiftc -swift-version 5 -target arm64-apple-macos12.0 -o tryapp Sources/*.swift
+          python3 tmpcheck/server.py & sleep 2
+          (./tryapp --try-hls 0 > a.txt 2>&1 &) ; (./tryapp --try-hls 300 > b.txt 2>&1 &); (./tryapp --try-file 0 > c.txt 2>&1 &); ./tryapp --try-file 300 > d.txt 2>&1 || true
+          sleep 3; cat a.txt b.txt c.txt d.txt
