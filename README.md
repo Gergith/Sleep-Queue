@@ -40,7 +40,7 @@ Click the moon in the menu bar and choose **Open queue…** Paste the link of a 
 
 | In the menu | What it does |
 |---|---|
-| Open YouTube link | Opens the video on YouTube at the moment you're hearing |
+| Watch on YouTube | Opens the video on YouTube at the moment you're hearing |
 | Open queue… | Shows the window where you add, reorder and remove videos |
 | Play, Skip and the volume slider | What you'd expect |
 | Turn screen off now | Turns the screen off while the sound carries on |

@@ -652,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.addItem(titleItem)
         timeItem.isEnabled = false
         menu.addItem(timeItem)
-        menu.addItem(NSMenuItem(title: "Open YouTube link", action: #selector(openInBrowser), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Watch on YouTube", action: #selector(openInBrowser), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Open queue…", action: #selector(openQueue), keyEquivalent: ""))
         menu.addItem(playItem)
