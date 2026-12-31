@@ -10,16 +10,21 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 group("Screen") {
-                    choice("Only keys wake the screen",
-                           "After “Turn screen off now”, a bumped mouse lights the screen only for a moment. "
-                               + "Press any key, such as Escape, to turn it on. If keys don't work, move the mouse "
-                               + "four separate times within a minute.",
-                           Binding(get: { model.onlyKeysWake }, set: { model.setOnlyKeysWake($0) }))
+                    HStack(spacing: 12) {
+                        label("What wakes the screen", wakerDetail)
+                        Spacer()
+                        Picker("", selection: Binding(get: { model.waker }, set: { model.setWaker($0) })) {
+                            ForEach(Waker.allCases) { Text($0.name).tag($0) }
+                        }
+                        .labelsHidden()
+                        .accessibilityLabel("What wakes the screen")
+                        .frame(width: 170)
+                    }
                 }
                 group("Updates") {
                     choice("Update automatically",
                            "Checks once a day for new versions of Sleep Queue, yt-dlp and Deno. "
-                               + "Sleep Queue is only replaced when nothing has played for ten minutes and this window is closed.",
+                               + "Sleep Queue is only replaced when nothing has played for ten minutes and you're not using this window.",
                            Binding(get: { model.updatesAutomatically }, set: { model.setUpdatesAutomatically($0) }))
                     Divider()
                     action(nameAndVersion, "") {
@@ -49,6 +54,18 @@ struct SettingsView: View {
             Text(model.message).font(.caption).foregroundColor(.secondary).padding(10)
         }
     }
+
+    private var wakerDetail: String {
+        switch model.waker {
+        case .anything: return "After “Turn screen off now”, the mouse or any key turns the screen back on."
+        case .keys: return "After “Turn screen off now”, a bumped mouse lights the screen only for a moment. " + wayOut
+        case .escape:
+            return "After “Turn screen off now”, the mouse and the other keys light the screen only for a moment. "
+                + "Hold Escape for a second to turn it on. " + wayOut
+        }
+    }
+
+    private var wayOut: String { return "If that doesn't work, move the mouse four separate times within a minute." }
 
     private func group<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {

@@ -7,7 +7,7 @@
 | Plays a full night, sound only | ✓ 0.3, and again before 0.13 | ✓ simulated |
 | Screen turns off while the sound carries on | ✓ 0.1 | – |
 | Reopens at the same place in a video | – | ✓ on a Mac |
-| Only keys wake the screen | – | ✓ logic only |
+| Only keys, or only Escape, wake the screen | – | ✓ logic only |
 | Renews a link that runs out | ✓ before 0.13 | ✓ simulated |
 | Next video starts at once | ✓ before 0.13 | ✓ simulated |
 | Carries on after the internet drops | – | ✓ simulated |

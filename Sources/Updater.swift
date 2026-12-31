@@ -125,7 +125,7 @@ final class Updater {
         readyApp = nil
         let opener = Process()
         opener.executableURL = URL(fileURLWithPath: "/bin/sh")
-        opener.arguments = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.2; done; open \"$1\"",
+        opener.arguments = ["-c", "while kill -0 \"$0\" 2>/dev/null; do sleep 0.2; done; open -g \"$1\"",
                             String(ProcessInfo.processInfo.processIdentifier), here.path]
         try opener.run()
     }

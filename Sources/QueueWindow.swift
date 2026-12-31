@@ -9,7 +9,7 @@ final class QueueModel: ObservableObject {
     }
 
     @Published var tab = Tab.queue
-    @Published var onlyKeysWake = false
+    @Published var waker = Waker.anything
     @Published var updatesAutomatically = true
     @Published var updateTitle = "Check for updates"
     @Published var isUpdating = false
@@ -41,7 +41,7 @@ final class QueueModel: ObservableObject {
     var removeChannel: (String) -> Void = { _ in }
     var browse: (Channel, @escaping (Result<[Track], SourceError>) -> Void) -> Void = { _, _ in }
     var volumeChanged: (Double) -> Void = { _ in }
-    var setOnlyKeysWake: (Bool) -> Void = { _ in }
+    var setWaker: (Waker) -> Void = { _ in }
     var setUpdatesAutomatically: (Bool) -> Void = { _ in }
     var updateNow: () -> Void = {}
     var setUpBrowser: () -> Void = {}

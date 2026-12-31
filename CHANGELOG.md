@@ -3,6 +3,8 @@
 ## 0.17.0
 - The window has a **Settings** tab. The mouse setting, updates, Firefox buttons and the log have moved there, so the moon menu is shorter.
 - The menu still shows an update when one is ready to install.
+- You can choose what wakes the screen after **Turn screen off now**: the mouse or any key, any key, or only Escape.
+- Updates install by themselves even if the window is open, once nothing has played for ten minutes and you're not using it. The window comes back afterwards.
 - **Copy** puts the whole log on the clipboard, ready to paste.
 - Command-comma opens Settings while the window is open.
 

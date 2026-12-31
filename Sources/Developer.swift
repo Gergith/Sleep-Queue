@@ -50,7 +50,7 @@ private func checkResume(_ link: String) {
 private func takeScreenshot(_ file: URL, _ tab: QueueModel.Tab) {
     let model = QueueModel()
     model.tab = tab
-    model.onlyKeysWake = true
+    model.waker = .escape
     model.channels = [Channel(link: "demo1", name: "Quiet Histories"),
                       Channel(link: "demo2", name: "Lighthouse Radio", mode: .shuffle),
                       Channel(link: "demo3", name: "Slow Game Reviews", mode: .picked)]

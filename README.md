@@ -48,7 +48,7 @@ Click the moon in the menu bar and choose **Open queue…** Paste the link of a 
 
 | In Settings | What it does |
 |---|---|
-| Only keys wake the screen | After **Turn screen off now**, moving the mouse lights the screen only for a moment |
+| What wakes the screen | After **Turn screen off now**: the mouse or any key, any key, or only Escape |
 | Update automatically | Looks for updates once a day |
 | Firefox buttons | Shows the two bookmark buttons, which should work in other browsers too |
 | Log | Shows or copies what played and any problems |
@@ -72,7 +72,7 @@ Not by YouTube. Its terms don't allow apps like this one, which play only the so
 YouTube changes things now and then, and yt-dlp catches up, usually quickly. Choose **Check for updates** in Settings. If that doesn't help, choose **Copy** next to Log and open an issue with the last few lines.
 
 **Moving the mouse turns the screen back on. Can I stop that?**
-Nearly. Turn on **Only keys wake the screen** in Settings. macOS doesn't let an app block the mouse completely, so the screen lights up for a second or two and turns off again. Press any key, such as Escape, to keep it on. If a key doesn't work, move the mouse four separate times within a minute.
+Nearly. In Settings, choose what wakes the screen: any key, or only Escape. macOS doesn't let an app block the mouse and keyboard completely, so the screen lights up for a second or two and turns off again. If the right key doesn't work, move the mouse four separate times within a minute.
 
 **My Mac shows the lock screen. Is that a problem?**
 No, the sound carries on behind it. A real logout does stop it, so turn off any setting that logs you out when you're away.

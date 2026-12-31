@@ -143,6 +143,8 @@ do {
 }
 
 do {
+    expect(Waker(saved: nil, oldSwitch: true) == .keys && Waker(saved: nil, oldSwitch: false) == .anything
+           && Waker(saved: "escape", oldSwitch: true) == .escape, "the old mouse setting carries over")
     var screen = ScreenGuard()
     expect(screen.choose(now: 0, wake: 0.2, mouse: 0.1, key: 900) == .leaveOn, "the mouse wakes the screen when the setting is off")
     screen.arm()

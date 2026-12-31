@@ -1028,12 +1028,31 @@ func findChecksum(of name: String, in list: String) -> String? {
 
 // MARK: Only keys wake the screen
 
+/// What turns the screen back on after "Turn screen off now".
+enum Waker: String, CaseIterable, Identifiable {
+    case anything, keys, escape
+    var id: String { return rawValue }
+
+    var name: String {
+        switch self {
+        case .anything: return "Mouse or any key"
+        case .keys: return "Any key"
+        case .escape: return "Only Escape"
+        }
+    }
+
+    /// From the saved settings. Version 0.16 only had a switch for keys.
+    init(saved: String?, oldSwitch: Bool) {
+        self = saved.flatMap { Waker(rawValue: $0) } ?? (oldSwitch ? .keys : .anything)
+    }
+}
+
 /// Decides what to do after the screen lights up. macOS doesn't let an app stop the mouse from
-/// waking the screen, so when only the mouse did it, the screen is turned off again.
+/// waking the screen, so when the wrong thing did it, the screen is turned off again.
 struct ScreenGuard {
     enum Choice { case wait, turnOff, leaveOn }
 
-    /// Set when the app turns the screen off, until something other than the mouse wakes it.
+    /// Set when the app turns the screen off, until the right key or, for example, the lid wakes it.
     private(set) var isArmed = false
     private var mouseWakes: [TimeInterval] = []
 
@@ -1045,7 +1064,8 @@ struct ScreenGuard {
     mutating func disarm() { isArmed = false }
 
     /// Ask a few times a second after a wake. `now` only has to count up in seconds.
-    /// The other times are how many seconds ago each thing happened.
+    /// The other times are how many seconds ago each thing happened: `key` is a key that may wake the screen,
+    /// and `mouse` is anything that may not, which includes the other keys if only Escape may.
     mutating func choose(now: TimeInterval, wake: TimeInterval, mouse: TimeInterval, key: TimeInterval) -> Choice {
         guard isArmed else { return .leaveOn }
         // The event that wakes the screen comes up to a few seconds before the screen is on.

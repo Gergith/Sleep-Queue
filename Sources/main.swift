@@ -226,6 +226,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private let updateItem = NSMenuItem(title: "Check for updates", action: #selector(AppDelegate.updateNow), keyEquivalent: "")
     private var screenGuard = ScreenGuard()
     private var guardTimer: Timer?
+    private var escapeTimer: Timer?
+    private var escapeSeen: TimeInterval = -.infinity
     private var library = Library()
     private var savedLibrary = Library()
     private var window: NSWindow?
@@ -272,6 +274,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         waitingLinks = []
         receive(links)
         if !updater.hasTools { getTools() }
+        if UserDefaults.standard.bool(forKey: "reopenWindow") {
+            UserDefaults.standard.removeObject(forKey: "reopenWindow")
+            showWindow(inFront: false)
+        }
 
         var ticks = 0
         let timer = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
@@ -370,10 +376,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         showWindow()
     }
 
-    /// Checks once a day. The app itself is only replaced when it has been quiet for ten minutes with its window
-    /// closed, so an update never interrupts what you're listening to.
+    /// Checks once a day. The app itself is only replaced when nothing has played for ten minutes and you're
+    /// not using the window, so an update never interrupts you. An open window is opened again afterwards.
     private func updateIfDue() {
-        if model.isActive || window?.isVisible == true { idleSince = Date() }
+        let isInUse = NSApp.isActive && secondsSince([.mouseMoved, .leftMouseDown, .scrollWheel, .keyDown]) < 600
+        if model.isActive || isInUse || screenGuard.isArmed { idleSince = Date() }
         guard updatesAutomatically, !isUpdating else { return }
         if updater.readyApp != nil, Date().timeIntervalSince(idleSince) > 600 {
             installUpdate()
@@ -407,6 +414,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         do {
             save()
             try updater.installApp()
+            UserDefaults.standard.set(window?.isVisible == true, forKey: "reopenWindow")
             writeLog("Installing the update")
             NSApp.terminate(nil)
         } catch {
@@ -458,8 +466,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         model.browse = { [weak self] channel, completion in self?.source.browse(channel, completion: completion) }
         model.volumeChanged = { [weak self] value in self?.setVolume(value) }
-        model.onlyKeysWake = onlyKeysWake
-        model.setOnlyKeysWake = { [weak self] on in self?.setOnlyKeysWake(on) }
+        model.waker = waker
+        model.setWaker = { [weak self] new in self?.setWaker(new) }
         model.updatesAutomatically = updatesAutomatically
         model.setUpdatesAutomatically = { [weak self] on in self?.setUpdatesAutomatically(on) }
         model.updateNow = { [weak self] in self?.updateNow() }
@@ -556,7 +564,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }.resume()
     }
 
-    @objc private func showWindow() {
+    private func showWindow(inFront: Bool = true) {
         if window == nil {
             let new = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 520),
                                styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -572,6 +580,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         describeChannels()
         // While the window is open this is a normal app, so Command-Tab and the Dock can reach it.
         NSApp.setActivationPolicy(.regular)
+        guard inFront else {
+            window?.orderBack(nil)
+            return
+        }
         window?.makeKeyAndOrderFront(nil)
         // One step later, because macOS can ignore this right after the line above.
         DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
@@ -733,17 +745,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         UserDefaults.standard.set(value, forKey: "volume")
     }
 
-    private var onlyKeysWake: Bool { return UserDefaults.standard.bool(forKey: "onlyKeysWake") }
+    private var waker: Waker {
+        let saved = UserDefaults.standard
+        return Waker(saved: saved.string(forKey: "waker"), oldSwitch: saved.bool(forKey: "onlyKeysWake"))
+    }
 
-    private func setOnlyKeysWake(_ on: Bool) {
-        UserDefaults.standard.set(on, forKey: "onlyKeysWake")
-        model.onlyKeysWake = on
-        if !on { screenGuard.disarm() }
+    private func setWaker(_ new: Waker) {
+        UserDefaults.standard.set(new.rawValue, forKey: "waker")
+        model.waker = new
+        if new == .anything { screenGuard.disarm() }
     }
 
     @objc private func screenOff() {
-        if onlyKeysWake { screenGuard.arm() }
+        if waker != .anything { screenGuard.arm() }
+        if waker == .escape { watchForEscape() }
         sleepScreen()
+    }
+
+    /// macOS only tells an app that some key was pressed, not which one, so this looks at the Escape key itself
+    /// until the screen is back on. It needs no permission and can't see what is typed.
+    private func watchForEscape() {
+        escapeTimer?.invalidate()
+        escapeSeen = -.infinity
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] timer in
+            guard let self = self, self.screenGuard.isArmed else { return timer.invalidate() }
+            if CGEventSource.keyState(.hidSystemState, key: 53) { self.escapeSeen = ProcessInfo.processInfo.systemUptime }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        escapeTimer = timer
     }
 
     @objc private func screenWoke() {
@@ -753,13 +782,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] timer in
             guard let self = self else { return timer.invalidate() }
             let now = ProcessInfo.processInfo.systemUptime
-            let mouse = secondsSince([.mouseMoved, .leftMouseDown, .rightMouseDown, .leftMouseDragged, .scrollWheel])
-            let key = secondsSince([.keyDown, .flagsChanged])
+            var mouse = secondsSince([.mouseMoved, .leftMouseDown, .rightMouseDown, .leftMouseDragged, .scrollWheel])
+            var key = secondsSince([.keyDown, .flagsChanged])
+            if self.waker == .escape {
+                mouse = min(mouse, key)
+                key = now - self.escapeSeen
+            }
             let choice = self.screenGuard.choose(now: now, wake: now - woke, mouse: mouse, key: key)
             if choice == .wait { return }
             timer.invalidate()
-            writeLog(String(format: "Screen woke, %@ (mouse %.0f s ago, key %.0f s ago)",
-                            choice == .turnOff ? "turning it off again" : "leaving it on", mouse, key))
+            writeLog(String(format: "Screen woke, %@ (%@ %.0f s ago, %@ %.0f s ago)",
+                            choice == .turnOff ? "turning it off again" : "leaving it on",
+                            self.waker == .escape ? "mouse or other key" : "mouse", mouse,
+                            self.waker == .escape ? "Escape" : "key", key))
             if choice == .turnOff { self.sleepScreen() }
         }
         RunLoop.main.add(timer, forMode: .common)
