@@ -1,0 +1,27 @@
+name: Check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the queue and playback logic
+        run: |
+          swiftc -swift-version 5 -o "$RUNNER_TEMP/tests" Sources/Core.swift Tests/main.swift
+          "$RUNNER_TEMP/tests"
+      - name: Build for Intel and Apple silicon
+        run: bash scripts/build.sh "$RUNNER_TEMP/app" x86_64 arm64
+      - name: Fetch yt-dlp and Deno the way the app does
+        run: |
+          "$RUNNER_TEMP/app/Sleep Queue.app/Contents/MacOS/SleepQueue" --get-tools "$RUNNER_TEMP/tools"
+      - name: Draw the screenshot
+        run: bash docs/screenshots/take.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: docs/images/queue.png

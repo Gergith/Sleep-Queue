@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sleep Queue buttons for your browser</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 17px/1.5 -apple-system, sans-serif; max-width: 36em; margin: 3em auto; padding: 0 1em; }
+  a.button { display: inline-block; padding: .5em 1em; margin: .3em .5em .3em 0; border-radius: 8px;
+             background: #2c2f66; color: #f7e2aa; text-decoration: none; font-weight: 600; cursor: grab; }
+  li { margin: .6em 0; }
+</style>
+<h1>Add to Sleep Queue from your browser</h1>
+<p>Drag these onto your bookmarks toolbar:</p>
+<p>
+  <a class="button" href="javascript:void(location.href='sleepqueue://add?url='+encodeURIComponent(location.href))">Sleep Queue</a>
+  <a class="button" href="javascript:void(location.href='sleepqueue://add?next=1&amp;url='+encodeURIComponent(location.href))">Play next</a>
+</p>
+<ol>
+  <li>If you can't see the bookmarks toolbar in Firefox, press <b>Command-Shift-B</b>.</li>
+  <li>Open a YouTube video and click <b>Sleep Queue</b> to add it to the end, or <b>Play next</b> to put it after the current one. On a channel or playlist page, either button adds it to your channels and puts its newest 15 videos at the end of the queue.</li>
+  <li>The first time, Firefox asks if YouTube may open Sleep Queue. Tick the box to always allow it, then choose <b>Open Link</b>.</li>
+</ol>
+<p>The moon in your menu bar turns into a tick when something is added. The buttons only work on YouTube pages, not on this one.</p>
+</html>
