@@ -25,3 +25,5 @@ jobs:
         with:
           name: screenshot
           path: docs/images/queue.png
+      - name: Print the screenshot as text, for tools that can't download it
+        run: base64 -b 2000 -i docs/images/queue.png | sed 's/^/PNG:/'
