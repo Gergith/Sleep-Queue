@@ -1,5 +1,8 @@
 # What's new
 
+## 0.18.1
+- If the next video can't be fetched early, the app tries again after 10 minutes instead of 30, and the log says why.
+
 ## 0.18.0
 - The left side of the window now has the **Queue** and your **Library**. The queue is what plays. The library is what you keep.
 - **Videos** keeps the single videos you add, even after they have played or left the queue.

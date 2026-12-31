@@ -519,7 +519,8 @@ final class SleepPlayer {
                 engine.prepare(stream)
             }
         case .failure(let error):
-            nextPrepare = now().addingTimeInterval(1800)
+            nextPrepare = now().addingTimeInterval(600)
+            log("Could not get the next video ready yet: " + error.message)
             // The video on now is not affected. If this one is really broken, it gets skipped when its turn comes.
             if isWanted { failed(error) }
         }
